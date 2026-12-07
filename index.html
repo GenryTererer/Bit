@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Адвент-квест Купидона — Многодневная доставка сюрпризов</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cupid: {
+              dark: '#3E0D1C',
+              burgundy: '#721833',
+              wine: '#942244',
+              rose: '#D95A7D',
+              blush: '#FADBE3',
+              blushSoft: '#FDF0F4',
+              cream: '#FFF9F5',
+              gold: '#CF8C25',
+              goldLight: '#FDF0D5',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #fffdfb 0%, #fff9f5 55%, #fadbe3 100%);
+      color: #3E0D1C;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 4px 14px 18px;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #982447 0%, #721833 100%);
+      color: #FFF9F5;
+      border: 1px solid rgba(255, 249, 245, 0.35);
+      box-shadow: 0 5px 0 #3E0D1C, 0 10px 20px rgba(62, 13, 28, 0.22);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3E0D1C;
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-soft {
+      background: linear-gradient(180deg, #FFF9F5 0%, #FADBE3 100%);
+      color: #721833;
+      border: 1.5px solid #EAB5C4;
+      box-shadow: 0 4px 0 #D696A8;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-soft:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #D696A8;
+    }
+
+    .day-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .day-card:active {
+      transform: scale(0.985);
+    }
+
+    @keyframes popScale {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popScale 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- ==================== ВЕРХНИЙ БАР БАЛАНСА И ПРОГРЕССА ==================== -->
+    <header class="shrink-0 px-3.5 pb-2">
+      <div class="bg-white/95 backdrop-blur-md border border-cupid-blush rounded-2xl p-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-cupid-blushSoft border border-cupid-blush flex items-center justify-center text-xl shrink-0">
+              💘
+            </div>
+            <div class="min-w-0">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-cupid-burgundy/70">
+                Служба доставки «Купидон»
+              </div>
+              <div class="text-sm font-black text-cupid-dark truncate">
+                Большой квест сюрпризов
+              </div>
+            </div>
+          </div>
+
+          <!-- Баланс очков (Купидонок) -->
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cupid-goldLight to-amber-50 border border-cupid-gold/60 text-right">
+              <div class="text-[9px] font-extrabold uppercase text-amber-900/75 leading-none">Баланс</div>
+              <div class="text-sm sm:text-base font-black text-cupid-dark tabular-nums leading-tight">
+                <span id="balanceVal">0</span> <span class="text-xs">✨</span>
+              </div>
+            </div>
+
+            <button
+              id="demoUnlockBtn"
+              type="button"
+              title="Открыть все дни для проверки"
+              class="px-2 py-1.5 rounded-xl bg-cupid-blushSoft border border-cupid-blush text-[10px] font-extrabold text-cupid-burgundy cursor-pointer active:scale-95"
+            >
+              🔓 Все дни
+            </button>
+          </div>
+        </div>
+
+        <!-- Навигация по вкладкам -->
+        <nav class="grid grid-cols-3 gap-1.5 mt-2.5 bg-cupid-blushSoft/70 p-1 rounded-xl border border-cupid-blush">
+          <button
+            type="button"
+            data-tab="days"
+            class="tab-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-white text-cupid-burgundy shadow-sm"
+          >
+            📅 4 дня квеста
+          </button>
+          <button
+            type="button"
+            data-tab="shop"
+            class="tab-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition cursor-pointer text-cupid-burgundy/75"
+          >
+            🎁 Подарки
+          </button>
+          <button
+            type="button"
+            data-tab="bag"
+            class="tab-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition cursor-pointer text-cupid-burgundy/75"
+          >
+            🛍️ Открытые (<span id="bagCountBadge">0</span>)
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- ==================== ОСНОВНАЯ ПРОКРУЧИВАЕМАЯ ОБЛАСТЬ ==================== -->
+    <main class="scroll-area">
+      <!-- ВКЛАДКА 1: 4 ДНЯ КВЕСТА И МИНИ-ИГРЫ -->
+      <section id="tab-days" class="space-y-3">
+        <!-- Баннер текущей цели -->
+        <div class="bg-gradient-to-br from-cupid-wine to-cupid-burgundy text-cupid-cream rounded-3xl p-4 shadow-md relative overflow-hidden">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold mb-1.5">
+                📅 Вступительный бонус + Игра 2048 • Прогресс сохраняется
+              </span>
+              <h1 class="text-lg sm:text-xl font-black leading-snug mb-1">
+                Собирай валюту ✨ для подарков
+              </h1>
+              <p class="text-xs text-cupid-cream/90 leading-relaxed">
+                Забери разовый стартовый бонус в <strong>Шифр-опросе</strong>, а затем соединяй сердечки в <strong>«Любовь 2048»</strong>, чтобы заработать валюту на <strong>Сумку</strong>, <strong>Сладкий подарок</strong> и <strong>Конструктор</strong>!
+              </p>
+            </div>
+            <div class="text-3xl animate-float shrink-0">💘</div>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-xs font-bold">
+            <span>Стартовый бонус: <span id="unlockedDaysStat">Доступен</span></span>
+            <span>Рекорд 2048: <span id="bestMergeStat">0</span></span>
+          </div>
+        </div>
+
+        <!-- Календарь на 4 дня (скромный ежедневный бонус) -->
+        <div class="bg-white border border-cupid-blush rounded-2xl p-3 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-black text-cupid-dark">📆 Спецзадания на 4 дня</span>
+            <span class="text-[11px] font-bold text-cupid-burgundy/75">День 2, 3, 4 — мини-сюрпризы ✨</span>
+          </div>
+          <div id="dailyCheckinGrid" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <!-- Список этапов -->
+        <div id="daysContainer" class="space-y-2.5">
+          <!-- Карточки генерятся через JS -->
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 2: ВИТРИНА ПОДАРКОВ ЗА ОЧКИ -->
+      <section id="tab-shop" class="hidden space-y-3">
+        <div class="bg-white border border-cupid-blush rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-black text-cupid-dark">🎁 Витрина подарков</h2>
+              <p class="text-xs text-cupid-burgundy/80">
+                Выбирай то, что хочется больше всего! Можно забрать один большой приз или несколько.
+              </p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-cupid-goldLight border border-cupid-gold text-xs font-black text-cupid-dark shrink-0">
+              <span id="shopBalanceEcho">0</span> ✨
+            </div>
+          </div>
+        </div>
+
+        <div id="shopGrid" class="grid grid-cols-1 gap-2.5">
+          <!-- Карточки подарков генерятся через JS -->
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 3: МОИ ВЫБРАННЫЕ ПОДАРКИ И ОТПРАВКА В БОТ -->
+      <section id="tab-bag" class="hidden space-y-3">
+        <div class="bg-white border border-cupid-blush rounded-3xl p-4 shadow-sm">
+          <h2 class="text-lg font-black text-cupid-dark mb-1">🛍️ Твой список желаний</h2>
+          <p class="text-xs text-cupid-burgundy/85 leading-relaxed mb-3">
+            Все выбранные за очки подарки сохраняются здесь. Когда будешь готова — нажми кнопку ниже, чтобы отправить свой выбор Купидону!
+          </p>
+
+          <div id="claimedList" class="space-y-2 mb-4">
+            <!-- Выбранные подарки -->
+          </div>
+
+          <div id="botConfirmBanner" class="hidden mb-3 p-3 rounded-2xl bg-cupid-blushSoft border border-cupid-blush text-xs font-bold text-cupid-dark leading-relaxed"></div>
+
+          <button
+            id="sendAllToBotBtn"
+            type="button"
+            class="btn-primary w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm cursor-pointer"
+          >
+            💌 Отправить выбранные подарки в бот
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО ИСПЫТАНИЯ ДНЯ ==================== -->
+  <div
+    id="challengeModal"
+    class="hidden fixed inset-0 z-40 bg-cupid-dark/60 backdrop-blur-sm flex items-center justify-center p-3.5 overflow-y-auto"
+  >
+    <div class="w-full max-w-[430px] bg-white border border-cupid-blush rounded-3xl p-5 shadow-2xl animate-pop my-auto">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span id="modalDayBadge" class="px-3 py-1 rounded-full bg-cupid-blushSoft border border-cupid-blush text-xs font-extrabold text-cupid-burgundy">
+          День 1
+        </span>
+        <button
+          id="closeChallengeBtn"
+          type="button"
+          class="w-8 h-8 rounded-full bg-cupid-blushSoft text-cupid-burgundy font-black text-sm flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <h3 id="modalChallengeTitle" class="text-xl font-black text-cupid-dark mb-1">
+        Название задания
+      </h3>
+      <p id="modalChallengeSub" class="text-xs text-cupid-burgundy/85 leading-relaxed mb-4">
+        Описание задания
+      </p>
+
+      <div id="challengeBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО ВЫБРАННОГО ПОДАРКА ==================== -->
+  <div
+    id="giftModal"
+    class="hidden fixed inset-0 z-50 bg-cupid-dark/60 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-[380px] bg-white border border-cupid-blush rounded-3xl p-5 shadow-2xl text-center animate-pop">
+      <div id="giftModalEmoji" class="text-4xl mb-2">🎁</div>
+      <h3 id="giftModalTitle" class="text-lg font-black text-cupid-dark mb-1">Подарок выбран!</h3>
+      <p id="giftModalDesc" class="text-xs text-cupid-burgundy/85 leading-relaxed mb-4">
+        Подарок добавлен в твой список.
+      </p>
+      <button
+        id="closeGiftModalBtn"
+        type="button"
+        class="btn-primary w-full py-3 px-4 rounded-2xl font-extrabold text-sm cursor-pointer"
+      >
+        Отлично! 💖
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    try {
+      if (tg) {
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+      }
+    } catch (e) {}
+
+    const STORAGE_KEY = 'cupid_advent_quest_v2';
+    const DAILY_LOGIN_REWARD = 40; // Ежедневный бонус входа
+    const DAILY_MERGE_CAP = 120;   // Дневной лимит звёздочек ✨ для 2048
+    const DAILY_GAME_CAP = 100;    // Дневной лимит звёздочек ✨ для игр Дней 2–4
+
+    const QUEST_DAYS = [
+      {
+        day: 1,
+        id: 'intro_quiz',
+        badge: 'День 1 • Стартовый бонус',
+        title: 'Шифр-опрос Купидона',
+        sub: 'Ответь на 4 вопроса Купидона и получи стартовый запас звёздочек (выдаётся 1 раз).',
+        reward: 100,
+        oneTimeOnly: true,
+        type: 'quiz',
+      },
+      {
+        day: 1,
+        id: 'merge_2048',
+        badge: 'День 1 • Игра дня',
+        title: 'Купидон 2048',
+        sub: 'Соединяй сердечки и подарки! Награда за крупные комбинации 32+ (до 120 ✨ в день).',
+        reward: DAILY_MERGE_CAP,
+        oneTimeOnly: false,
+        type: 'merge2048',
+      },
+      {
+        day: 2,
+        id: 'match3_hearts',
+        badge: 'День 2 • Игра дня',
+        title: 'Три в ряд: Кристаллы любви',
+        sub: 'Меняй местами соседние символы за 18 ходов и зарабатывай до 100 ✨ в день.',
+        reward: DAILY_GAME_CAP,
+        oneTimeOnly: false,
+        type: 'match3',
+      },
+      {
+        day: 3,
+        id: 'mines_vault',
+        badge: 'День 3 • Игра дня',
+        title: 'Секретный склад (Сапёр 6×6)',
+        sub: 'Открывай безопасные ячейки, ставь флажки 🚩 и собирай до 100 ✨ в день.',
+        reward: DAILY_GAME_CAP,
+        oneTimeOnly: false,
+        type: 'mines',
+      },
+      {
+        day: 4,
+        id: 'stack_tower',
+        badge: 'День 4 • Игра дня',
+        title: 'Башня подарков Купидона',
+        sub: 'Останавливай коробки ровно друг на друга и получай до 100 ✨ в день.',
+        reward: DAILY_GAME_CAP,
+        oneTimeOnly: false,
+        type: 'stack',
+      },
+    ];
+
+    const GIFT_CATALOG = [
+      {
+        id: 'bag',
+        emoji: '👜',
+        tag: 'Главный приз',
+        name: 'Стильная сумка',
+        desc: 'Элегантная сумка на каждый день — главный сюрприз квеста Купидона.',
+        cost: 420,
+      },
+      {
+        id: 'animals_lego',
+        emoji: '🧸',
+        tag: 'Творчество и уют',
+        name: 'Конструктор «Зверьки»',
+        desc: 'Милый набор-конструктор с очаровательными зверьками для сборки.',
+        cost: 360,
+      },
+      {
+        id: 'plush_toy',
+        emoji: '🐰',
+        tag: 'Мягкий сюрприз',
+        name: 'Мягкая плюшевая игрушка',
+        desc: 'Нежная и уютная плюшевая игрушка для тёплых объятий.',
+        cost: 260,
+      },
+      {
+        id: 'mini_bouquet',
+        emoji: '🌷',
+        tag: 'Цветочное настроение',
+        name: 'Милый мини-букетик',
+        desc: 'Нежный мини-букетик цветов в стильной упаковке.',
+        cost: 220,
+      },
+      {
+        id: 'sweet_gift',
+        emoji: '🍬',
+        tag: 'Вкусный бокс',
+        name: 'Сладкий подарок',
+        desc: 'Набор любимых сладостей, шоколада и вкусного настроения.',
+        cost: 180,
+      },
+    ];
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const saved = loadSavedState();
+    const initialStartDate = saved && saved.startDate ? saved.startDate : new Date().toISOString();
+    const todayKey = new Date().toISOString().slice(0, 10);
+
+    function computeUnlockedDay(startIso, manualMax = 1) {
+      try {
+        const start = new Date(startIso);
+        const now = new Date();
+        const startMidnight = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+        const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diffDays = Math.floor((nowMidnight - startMidnight) / (1000 * 60 * 60 * 24));
+        const byCalendar = Math.min(4, Math.max(1, diffDays + 1));
+        return Math.min(4, Math.max(byCalendar, manualMax || 1));
+      } catch (e) {
+        return 1;
+      }
+    }
+
+    const state = {
+      activeTab: 'days',
+      startDate: initialStartDate,
+      unlockedDay: computeUnlockedDay(initialStartDate, saved?.unlockedDay || 1),
+      claimedCheckinDays: Array.isArray(saved?.claimedCheckinDays) ? saved.claimedCheckinDays : [],
+      points: typeof saved?.points === 'number' ? saved.points : 0,
+      completedDays: saved?.completedDays && typeof saved.completedDays === 'object' ? saved.completedDays : {},
+      claimedGifts: Array.isArray(saved?.claimedGifts) ? saved.claimedGifts : [],
+      bestMergeScore: typeof saved?.bestMergeScore === 'number' ? saved.bestMergeScore : 0,
+      dailyMergeDate: saved?.dailyMergeDate === todayKey ? todayKey : todayKey,
+      dailyMergeEarned: saved?.dailyMergeDate === todayKey ? (saved?.dailyMergeEarned || 0) : 0,
+      dailyEarnedByGame: saved?.dailyMergeDate === todayKey && saved?.dailyEarnedByGame ? saved.dailyEarnedByGame : {},
+      activeCleanup: null,
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            startDate: state.startDate,
+            unlockedDay: state.unlockedDay,
+            claimedCheckinDays: state.claimedCheckinDays,
+            points: state.points,
+            completedDays: state.completedDays,
+            claimedGifts: state.claimedGifts,
+            bestMergeScore: state.bestMergeScore,
+            dailyMergeDate: todayKey,
+            dailyMergeEarned: state.dailyMergeEarned,
+            dailyEarnedByGame: state.dailyEarnedByGame,
+          })
+        );
+      } catch (e) {}
+    }
+
+    function updateHeaderUI() {
+      const balEl = document.getElementById('balanceVal');
+      const shopBalEl = document.getElementById('shopBalanceEcho');
+      const bagBadge = document.getElementById('bagCountBadge');
+      const unlockedStat = document.getElementById('unlockedDaysStat');
+      const bestMergeStat = document.getElementById('bestMergeStat');
+
+      if (balEl) balEl.textContent = String(state.points);
+      if (shopBalEl) shopBalEl.textContent = String(state.points);
+      if (bagBadge) bagBadge.textContent = String(state.claimedGifts.length);
+      if (unlockedStat) {
+        unlockedStat.textContent = state.completedDays['intro_quiz']
+          ? 'Получен ✅'
+          : `День ${state.unlockedDay} из 4`;
+      }
+      if (bestMergeStat) bestMergeStat.textContent = String(state.bestMergeScore);
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isCurrent = btn.dataset.tab === tabName;
+        btn.className = isCurrent
+          ? 'tab-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-white text-cupid-burgundy shadow-sm'
+          : 'tab-btn py-1.5 px-2 rounded-lg text-xs font-extrabold transition cursor-pointer text-cupid-burgundy/75';
+      });
+
+      ['days', 'shop', 'bag'].forEach((name) => {
+        const sec = document.getElementById(`tab-${name}`);
+        if (sec) sec.classList.toggle('hidden', name !== tabName);
+      });
+
+      if (tabName === 'days') renderDays();
+      if (tabName === 'shop') renderShop();
+      if (tabName === 'bag') renderBag();
+    }
+
+    function renderDailyCheckins() {
+      const grid = document.getElementById('dailyCheckinGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      for (let d = 1; d <= 4; d++) {
+        const isUnlocked = d <= state.unlockedDay;
+        const isClaimed = state.claimedCheckinDays.includes(d);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !isUnlocked || isClaimed;
+        btn.className = `py-2 px-1.5 rounded-xl border text-center transition ${
+          isClaimed
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : isUnlocked
+            ? 'bg-cupid-goldLight/80 border-cupid-gold text-cupid-dark cursor-pointer active:scale-95'
+            : 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed'
+        }`;
+
+        btn.innerHTML = `
+          <div class="text-[10px] font-extrabold">День ${d}</div>
+          <div class="text-xs font-black mt-0.5">${
+            isClaimed ? '✅' : isUnlocked ? `+${DAILY_LOGIN_REWARD} ✨` : '🔒'
+          }</div>
+        `;
+
+        if (isUnlocked && !isClaimed) {
+          btn.addEventListener('click', () => {
+            if (state.claimedCheckinDays.includes(d)) return;
+            state.claimedCheckinDays.push(d);
+            state.points += DAILY_LOGIN_REWARD;
+            saveState();
+            updateHeaderUI();
+            renderDailyCheckins();
+          });
+        }
+
+        grid.appendChild(btn);
+      }
+    }
+
+    function awardGameCurrency(gameId, requestedAmount, dailyCap) {
+      if (requestedAmount <= 0) return 0;
+      const already = state.dailyEarnedByGame[gameId] || 0;
+      const remaining = Math.max(0, dailyCap - already);
+      const actual = Math.min(requestedAmount, remaining);
+      if (actual > 0) {
+        state.dailyEarnedByGame[gameId] = already + actual;
+        state.points += actual;
+        saveState();
+        updateHeaderUI();
+      }
+      return actual;
+    }
+
+    function completeDay(day) {
+      if (day.oneTimeOnly && state.completedDays[day.id]) return;
+      state.completedDays[day.id] = true;
+      state.points += day.reward;
+      saveState();
+      updateHeaderUI();
+      closeChallengeModal();
+      renderDays();
+    }
+
+    function closeChallengeModal() {
+      if (typeof state.activeCleanup === 'function') {
+        state.activeCleanup();
+        state.activeCleanup = null;
+      }
+      document.getElementById('challengeModal').classList.add('hidden');
+      renderDays();
+    }
+
+    function renderDays() {
+      renderDailyCheckins();
+      const container = document.getElementById('daysContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      QUEST_DAYS.forEach((day) => {
+        const isUnlocked = day.day <= state.unlockedDay;
+        const isCompleted = Boolean(state.completedDays[day.id]);
+        const isLockedByCompletion = day.oneTimeOnly && isCompleted;
+
+        let earnedTodayText = '';
+        if (day.type === 'merge2048') {
+          earnedTodayText = `Сегодня: ${state.dailyMergeEarned}/${DAILY_MERGE_CAP} ✨`;
+        } else if (day.type !== 'quiz') {
+          const earned = state.dailyEarnedByGame[day.id] || 0;
+          earnedTodayText = `Сегодня: ${earned}/${DAILY_GAME_CAP} ✨`;
+        }
+
+        const card = document.createElement('div');
+        card.className = `day-card bg-white border rounded-3xl p-4 shadow-sm ${
+          isUnlocked ? 'border-cupid-blush' : 'border-slate-200 opacity-70'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+              isUnlocked
+                ? 'bg-cupid-blushSoft text-cupid-burgundy border border-cupid-blush'
+                : 'bg-slate-100 text-slate-500'
+            }">
+              ${isUnlocked ? day.badge : `🔒 Откроется в День ${day.day}`}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full bg-cupid-goldLight border border-cupid-gold/60 text-[11px] font-black text-cupid-dark">
+              +${day.reward} ✨
+            </span>
+          </div>
+          <h3 class="text-base font-black text-cupid-dark mb-1">${day.title}</h3>
+          <p class="text-xs text-cupid-burgundy/80 leading-relaxed mb-3">${day.sub}</p>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-cupid-burgundy/75">
+              ${
+                !isUnlocked
+                  ? 'Ожидает следующий день квеста'
+                  : isLockedByCompletion
+                  ? '✅ Бонус уже получен'
+                  : earnedTodayText || 'Доступно'
+              }
+            </span>
+            <button
+              type="button"
+              ${!isUnlocked || isLockedByCompletion ? 'disabled' : ''}
+              class="${
+                !isUnlocked || isLockedByCompletion
+                  ? 'px-4 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-extrabold cursor-not-allowed'
+                  : 'btn-primary px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer'
+              }"
+            >
+              ${!isUnlocked ? '🔒 Закрыто' : isLockedByCompletion ? 'Выполнено' : 'Играть ▶'}
+            </button>
+          </div>
+        `;
+
+        const actionBtn = card.querySelector('button');
+        if (actionBtn && isUnlocked && !isLockedByCompletion) {
+          actionBtn.addEventListener('click', () => openChallenge(day));
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function openChallenge(day) {
+      if (day.day > state.unlockedDay) return;
+      if (day.oneTimeOnly && state.completedDays[day.id]) return;
+
+      if (typeof state.activeCleanup === 'function') {
+        state.activeCleanup();
+        state.activeCleanup = null;
+      }
+
+      document.getElementById('modalDayBadge').textContent = day.badge;
+      document.getElementById('modalChallengeTitle').textContent = day.title;
+      document.getElementById('modalChallengeSub').textContent = day.sub;
+
+      const body = document.getElementById('challengeBody');
+      body.innerHTML = '';
+
+      if (day.type === 'quiz') {
+        renderQuizChallenge(body, day);
+      } else if (day.type === 'merge2048') {
+        renderMerge2048Challenge(body);
+      } else if (day.type === 'match3') {
+        renderMatch3Challenge(body, day);
+      } else if (day.type === 'mines') {
+        renderMinesChallenge(body, day);
+      } else if (day.type === 'stack') {
+        renderStackChallenge(body, day);
+      }
+
+      document.getElementById('challengeModal').classList.remove('hidden');
+    }
+
+    // ==================== 1. ШИФР-ОПРОС КУПИДОНА (С ЮМОРОМ И ОРИГИНАЛЬНЫМ 4-М ВОПРОСОМ) ====================
+    function renderQuizChallenge(container, day) {
+      const questions = [
+        {
+          q: '1/4. На сколько процентов посылка от «Некого Т» состоит из милоты и заботы?',
+          options: [
+            'На 146% (Купидон перепроверил дважды) 💖',
+            'На 50%, остальное — пупырчатая плёнка',
+            'Ровно на 12,5% по ГОСТу',
+          ],
+          correct: 0,
+        },
+        {
+          q: '2/4. Что происходит, когда ты открываешь этот адвент-квест?',
+          options: [
+            'Где-то в мире улыбается один тайный отправитель 😊',
+            'Срочно вызывается экстренный совет сонных котиков 🐱',
+            'У Купидона автоматически запускается генератор обнимашек 🤗',
+          ],
+          correct: 0,
+        },
+        {
+          q: '3/4. Какое главное правило получения подарков от Купидона?',
+          options: [
+            'Никакой диеты на сладости и улыбки 🍬✨',
+            'Сначала станцевать ламбаду перед холодильником 💃',
+            'Сдать экзамен на знание всех мемов про котиков 🎓',
+          ],
+          correct: 0,
+        },
+        {
+          q: '4/4. Какой промокод от Купидона является верным?',
+          options: [
+            'CUPID-2304-LOVE',
+            'CUPID-ROUTE-22',
+            'Оба верны, если ввести с улыбкой 😊✨',
+          ],
+          correct: 2,
+        },
+      ];
+
+      let step = 0;
+      const box = document.createElement('div');
+      container.appendChild(box);
+
+      function renderStep() {
+        const item = questions[step];
+        box.innerHTML = `
+          <div class="p-3.5 rounded-2xl bg-cupid-blushSoft/70 border border-cupid-blush mb-3">
+            <div class="text-sm font-black text-cupid-dark">${item.q}</div>
+          </div>
+          <div id="quizOpts" class="space-y-2"></div>
+          <div id="quizHint" class="mt-2.5 text-xs font-bold text-rose-600 min-h-[18px]"></div>
+        `;
+        const optsWrap = box.querySelector('#quizOpts');
+        const hintEl = box.querySelector('#quizHint');
+
+        item.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-soft w-full py-3 px-4 rounded-2xl text-left text-xs font-extrabold cursor-pointer';
+          btn.textContent = optText;
+          btn.addEventListener('click', () => {
+            if (idx === item.correct) {
+              if (step < questions.length - 1) {
+                step += 1;
+                renderStep();
+              } else {
+                completeDay(day);
+              }
+            } else {
+              hintEl.textContent = 'Почти! Попробуй другой вариант ответа 😉';
+            }
+          });
+          optsWrap.appendChild(btn);
+        });
+      }
+
+      renderStep();
+    }
+
+    // ==================== 2. ИГРА ДНЯ 1: КУПИДОН 2048 ====================
+    function renderMerge2048Challenge(container) {
+      const TILE_META = {
+        2: { emoji: '💌', bg: '#FDF0F4', fg: '#721833' },
+        4: { emoji: '🍬', bg: '#FADBE3', fg: '#721833' },
+        8: { emoji: '🌷', bg: '#F7C2D1', fg: '#3E0D1C' },
+        16: { emoji: '🧸', bg: '#F29CB5', fg: '#3E0D1C' },
+        32: { emoji: '🎁', bg: '#E66B90', fg: '#FFF9F5' },
+        64: { emoji: '💖', bg: '#C93B66', fg: '#FFF9F5' },
+        128: { emoji: '👑', bg: '#982447', fg: '#FFF9F5' },
+        256: { emoji: '💎', bg: '#721833', fg: '#FDF0D5' },
+        512: { emoji: '🦄', bg: '#CF8C25', fg: '#FFF9F5' },
+        1024: { emoji: '🌟', bg: '#B47214', fg: '#FFF9F5' },
+        2048: { emoji: '💘', bg: '#3E0D1C', fg: '#FDF0D5' },
+      };
+
+      const TIER_REWARDS = { 32: 4, 64: 8, 128: 15, 256: 25, 512: 40, 1024: 60, 2048: 100 };
+
+      let grid = Array.from({ length: 4 }, () => Array(4).fill(0));
+      let roundScore = 0;
+
+      function spawnTile() {
+        const empty = [];
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            if (grid[r][c] === 0) empty.push({ r, c });
+          }
+        }
+        if (empty.length === 0) return;
+        const pick = empty[Math.floor(Math.random() * empty.length)];
+        grid[pick.r][pick.c] = Math.random() < 0.85 ? 2 : 4;
+      }
+
+      function awardMergeStars(val) {
+        const raw = TIER_REWARDS[val] || 0;
+        if (raw <= 0) return 0;
+        const rem = Math.max(0, DAILY_MERGE_CAP - state.dailyMergeEarned);
+        const actual = Math.min(raw, rem);
+        if (actual > 0) {
+          state.dailyMergeEarned += actual;
+          state.points += actual;
+          saveState();
+          updateHeaderUI();
+        }
+        return actual;
+      }
+
+      spawnTile();
+      spawnTile();
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-extrabold mb-2 px-1">
+          <span>Счёт: <strong id="m2048Score">0</strong></span>
+          <span class="text-cupid-burgundy">Лимит дня: <strong id="m2048Cap">${state.dailyMergeEarned}/${DAILY_MERGE_CAP} ✨</strong></span>
+        </div>
+        <div id="m2048Board" class="grid grid-cols-4 gap-2 p-2.5 rounded-2xl bg-cupid-blushSoft border border-cupid-blush touch-none"></div>
+        <div id="m2048Toast" class="text-center text-xs font-bold text-cupid-burgundy mt-2 min-h-[18px]">
+          Свайпай по полю или используй стрелки / кнопки ниже
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mt-2">
+          <div></div>
+          <button type="button" data-dir="up" class="btn-soft py-2 rounded-xl font-black text-sm cursor-pointer">⬆️</button>
+          <div></div>
+          <button type="button" data-dir="left" class="btn-soft py-2 rounded-xl font-black text-sm cursor-pointer">⬅️</button>
+          <button type="button" data-dir="down" class="btn-soft py-2 rounded-xl font-black text-sm cursor-pointer">⬇️</button>
+          <button type="button" data-dir="right" class="btn-soft py-2 rounded-xl font-black text-sm cursor-pointer">➡️</button>
+        </div>
+      `;
+
+      const boardEl = container.querySelector('#m2048Board');
+      const scoreEl = container.querySelector('#m2048Score');
+      const capEl = container.querySelector('#m2048Cap');
+      const toastEl = container.querySelector('#m2048Toast');
+
+      function renderBoard() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const val = grid[r][c];
+            const meta = TILE_META[val] || { emoji: '✨', bg: '#3E0D1C', fg: '#FFF9F5' };
+            const cell = document.createElement('div');
+            cell.className = 'aspect-square rounded-xl flex flex-col items-center justify-center font-black border border-cupid-blush/80';
+            if (val === 0) {
+              cell.style.background = 'rgba(255,255,255,0.6)';
+            } else {
+              cell.style.background = meta.bg;
+              cell.style.color = meta.fg;
+              cell.innerHTML = `<span class="text-lg leading-none">${meta.emoji}</span><span class="text-[11px] mt-0.5">${val}</span>`;
+            }
+            boardEl.appendChild(cell);
+          }
+        }
+        scoreEl.textContent = String(roundScore);
+        capEl.textContent = `${state.dailyMergeEarned}/${DAILY_MERGE_CAP} ✨`;
+      }
+
+      function slideLine(line) {
+        const filtered = line.filter((v) => v !== 0);
+        const merged = [];
+        let moved = false;
+        let gainedStars = 0;
+
+        for (let i = 0; i < filtered.length; i++) {
+          if (i + 1 < filtered.length && filtered[i] === filtered[i + 1]) {
+            const nextVal = filtered[i] * 2;
+            merged.push(nextVal);
+            roundScore += nextVal;
+            gainedStars += awardMergeStars(nextVal);
+            i += 1;
+          } else {
+            merged.push(filtered[i]);
+          }
+        }
+        while (merged.length < 4) merged.push(0);
+        for (let i = 0; i < 4; i++) {
+          if (merged[i] !== line[i]) moved = true;
+        }
+        return { line: merged, moved, gainedStars };
+      }
+
+      function move(dir) {
+        let anyMoved = false;
+        let totalStars = 0;
+
+        if (dir === 'left' || dir === 'right') {
+          for (let r = 0; r < 4; r++) {
+            const row = dir === 'left' ? [...grid[r]] : [...grid[r]].reverse();
+            const res = slideLine(row);
+            if (res.moved) anyMoved = true;
+            totalStars += res.gainedStars;
+            grid[r] = dir === 'left' ? res.line : res.line.reverse();
+          }
+        } else {
+          for (let c = 0; c < 4; c++) {
+            const col = [grid[0][c], grid[1][c], grid[2][c], grid[3][c]];
+            const work = dir === 'up' ? col : [...col].reverse();
+            const res = slideLine(work);
+            if (res.moved) anyMoved = true;
+            totalStars += res.gainedStars;
+            const out = dir === 'up' ? res.line : res.line.reverse();
+            for (let r = 0; r < 4; r++) grid[r][c] = out[r];
+          }
+        }
+
+        if (anyMoved) {
+          spawnTile();
+          if (roundScore > state.bestMergeScore) {
+            state.bestMergeScore = roundScore;
+            saveState();
+            updateHeaderUI();
+          }
+          if (totalStars > 0) {
+            toastEl.textContent = `Комбинация 32+! Начислено +${totalStars} ✨`;
+          }
+          renderBoard();
+        }
+      }
+
+      container.querySelectorAll('[data-dir]').forEach((btn) => {
+        btn.addEventListener('click', () => move(btn.dataset.dir));
+      });
+
+      let startX = 0;
+      let startY = 0;
+      boardEl.addEventListener('touchstart', (e) => {
+        if (!e.touches[0]) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+
+      boardEl.addEventListener('touchend', (e) => {
+        if (!e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+        if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+        else move(dy > 0 ? 'down' : 'up');
+      });
+
+      const onKey = (e) => {
+        if (e.key === 'ArrowUp') move('up');
+        if (e.key === 'ArrowDown') move('down');
+        if (e.key === 'ArrowLeft') move('left');
+        if (e.key === 'ArrowRight') move('right');
+      };
+      window.addEventListener('keydown', onKey);
+      state.activeCleanup = () => window.removeEventListener('keydown', onKey);
+
+      renderBoard();
+    }
+
+    // ==================== 3. ИГРА ДНЯ 2: ТРИ В РЯД (6×6) ====================
+    function renderMatch3Challenge(container, day) {
+      const SYMBOLS = ['💖', '🍬', '🌷', '🧸', '🎀', '✨'];
+      const SIZE = 6;
+      let movesLeft = 18;
+      let score = 0;
+      let selected = null;
+      let board = [];
+
+      function randomSym() {
+        return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+      }
+
+      function initBoard() {
+        board = Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, randomSym));
+        while (findMatches().size > 0) {
+          for (const key of findMatches()) {
+            const [r, c] = key.split(',').map(Number);
+            board[r][c] = randomSym();
+          }
+        }
+      }
+
+      function findMatches() {
+        const matched = new Set();
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE - 2; c++) {
+            const v = board[r][c];
+            if (v && v === board[r][c + 1] && v === board[r][c + 2]) {
+              matched.add(`${r},${c}`);
+              matched.add(`${r},${c + 1}`);
+              matched.add(`${r},${c + 2}`);
+            }
+          }
+        }
+        for (let c = 0; c < SIZE; c++) {
+          for (let r = 0; r < SIZE - 2; r++) {
+            const v = board[r][c];
+            if (v && v === board[r + 1][c] && v === board[r + 2][c]) {
+              matched.add(`${r},${c}`);
+              matched.add(`${r + 1},${c}`);
+              matched.add(`${r + 2},${c}`);
+            }
+          }
+        }
+        return matched;
+      }
+
+      function resolveCascades() {
+        let totalCleared = 0;
+        let matches = findMatches();
+        while (matches.size > 0) {
+          totalCleared += matches.size;
+          for (const key of matches) {
+            const [r, c] = key.split(',').map(Number);
+            board[r][c] = null;
+          }
+          for (let c = 0; c < SIZE; c++) {
+            const col = [];
+            for (let r = SIZE - 1; r >= 0; r--) {
+              if (board[r][c] !== null) col.push(board[r][c]);
+            }
+            while (col.length < SIZE) col.push(randomSym());
+            for (let r = SIZE - 1, idx = 0; r >= 0; r--, idx++) {
+              board[r][c] = col[idx];
+            }
+          }
+          matches = findMatches();
+        }
+        return totalCleared;
+      }
+
+      initBoard();
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-extrabold mb-2 px-1">
+          <span>Ходы: <strong id="m3Moves">${movesLeft}</strong></span>
+          <span>Очки: <strong id="m3Score">0</strong></span>
+          <span class="text-cupid-burgundy">Лимит: <strong id="m3Cap">${state.dailyEarnedByGame[day.id] || 0}/${DAILY_GAME_CAP} ✨</strong></span>
+        </div>
+        <div id="m3Grid" class="grid grid-cols-6 gap-1.5 p-2 rounded-2xl bg-cupid-blushSoft border border-cupid-blush"></div>
+        <div id="m3Msg" class="text-center text-xs font-bold text-cupid-burgundy mt-2 min-h-[18px]">
+          Выбери два соседних символа, чтобы собрать 3 в ряд
+        </div>
+        <button id="m3ResetBtn" type="button" class="hidden btn-primary w-full mt-2.5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer">
+          🔄 Новый раунд
+        </button>
+      `;
+
+      const gridEl = container.querySelector('#m3Grid');
+      const movesEl = container.querySelector('#m3Moves');
+      const scoreEl = container.querySelector('#m3Score');
+      const capEl = container.querySelector('#m3Cap');
+      const msgEl = container.querySelector('#m3Msg');
+      const resetBtn = container.querySelector('#m3ResetBtn');
+
+      function draw() {
+        gridEl.innerHTML = '';
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const isSel = selected && selected.r === r && selected.c === c;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `aspect-square rounded-xl text-xl flex items-center justify-center border transition cursor-pointer ${
+              isSel
+                ? 'bg-cupid-goldLight border-cupid-gold scale-105 shadow-sm'
+                : 'bg-white border-cupid-blush active:scale-95'
+            }`;
+            btn.textContent = board[r][c];
+            btn.addEventListener('click', () => handleCellClick(r, c));
+            gridEl.appendChild(btn);
+          }
+        }
+        movesEl.textContent = String(movesLeft);
+        scoreEl.textContent = String(score);
+        capEl.textContent = `${state.dailyEarnedByGame[day.id] || 0}/${DAILY_GAME_CAP} ✨`;
+      }
+
+      function handleCellClick(r, c) {
+        if (movesLeft <= 0) return;
+        if (!selected) {
+          selected = { r, c };
+          draw();
+          return;
+        }
+        const dist = Math.abs(selected.r - r) + Math.abs(selected.c - c);
+        if (dist !== 1) {
+          selected = { r, c };
+          draw();
+          return;
+        }
+
+        const r1 = selected.r;
+        const c1 = selected.c;
+        selected = null;
+
+        [board[r1][c1], board[r][c]] = [board[r][c], board[r1][c1]];
+        const cleared = resolveCascades();
+        if (cleared === 0) {
+          [board[r1][c1], board[r][c]] = [board[r][c], board[r1][c1]];
+          msgEl.textContent = 'Нет совпадения! Попробуй соседнюю пару 😉';
+          draw();
+          return;
+        }
+
+        movesLeft -= 1;
+        score += cleared * 10;
+        const starsToGive = Math.max(2, Math.floor(cleared * 1.5));
+        const actual = awardGameCurrency(day.id, starsToGive, DAILY_GAME_CAP);
+        msgEl.textContent = actual > 0 ? `Комбо ×${cleared}! +${actual} ✨` : `Комбо ×${cleared}!`;
+
+        if (movesLeft <= 0) {
+          msgEl.textContent = `Раунд завершён! Итоговый счёт: ${score}`;
+          resetBtn.classList.remove('hidden');
+        }
+        draw();
+      }
+
+      resetBtn.addEventListener('click', () => {
+        movesLeft = 18;
+        score = 0;
+        selected = null;
+        resetBtn.classList.add('hidden');
+        msgEl.textContent = 'Новый раунд начался! Собирай 3 в ряд 💖';
+        initBoard();
+        draw();
+      });
+
+      draw();
+    }
+
+    // ==================== 4. ИГРА ДНЯ 3: САПЁР 6×6 ====================
+    function renderMinesChallenge(container, day) {
+      const SIZE = 6;
+      const MINES = 6;
+      let flagMode = false;
+      let gameOver = false;
+      let cells = [];
+
+      function setup() {
+        flagMode = false;
+        gameOver = false;
+        cells = Array.from({ length: SIZE }, (_, r) =>
+          Array.from({ length: SIZE }, (_, c) => ({
+            r,
+            c,
+            mine: false,
+            open: false,
+            flag: false,
+            adj: 0,
+          }))
+        );
+
+        let placed = 0;
+        while (placed < MINES) {
+          const r = Math.floor(Math.random() * SIZE);
+          const c = Math.floor(Math.random() * SIZE);
+          if (!cells[r][c].mine) {
+            cells[r][c].mine = true;
+            placed += 1;
+          }
+        }
+
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (cells[r][c].mine) continue;
+            let count = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && cells[nr][nc].mine) {
+                  count += 1;
+                }
+              }
+            }
+            cells[r][c].adj = count;
+          }
+        }
+      }
+
+      setup();
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-extrabold mb-2 px-1">
+          <button id="minesModeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cupid-blushSoft border border-cupid-blush text-cupid-burgundy cursor-pointer">
+            🔍 Режим: Открыть
+          </button>
+          <span class="text-cupid-burgundy">Лимит: <strong id="minesCap">${state.dailyEarnedByGame[day.id] || 0}/${DAILY_GAME_CAP} ✨</strong></span>
+        </div>
+        <div id="minesGrid" class="grid grid-cols-6 gap-1.5 p-2 rounded-2xl bg-cupid-blushSoft border border-cupid-blush"></div>
+        <div id="minesMsg" class="text-center text-xs font-bold text-cupid-burgundy mt-2 min-h-[18px]">
+          Открой все безопасные ячейки, избегая 6 бомбочек 💣
+        </div>
+        <button id="minesRestartBtn" type="button" class="hidden btn-primary w-full mt-2.5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer">
+          🔄 Сыграть ещё раз
+        </button>
+      `;
+
+      const modeBtn = container.querySelector('#minesModeBtn');
+      const gridEl = container.querySelector('#minesGrid');
+      const capEl = container.querySelector('#minesCap');
+      const msgEl = container.querySelector('#minesMsg');
+      const restartBtn = container.querySelector('#minesRestartBtn');
+
+      function floodOpen(r, c) {
+        if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+        const cell = cells[r][c];
+        if (cell.open || cell.flag || cell.mine) return;
+        cell.open = true;
+        if (cell.adj === 0) {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              floodOpen(r + dr, c + dc);
+            }
+          }
+        }
+      }
+
+      function checkWin() {
+        let safeClosed = 0;
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (!cells[r][c].mine && !cells[r][c].open) safeClosed += 1;
+          }
+        }
+        return safeClosed === 0;
+      }
+
+      function render() {
+        gridEl.innerHTML = '';
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const cell = cells[r][c];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `aspect-square rounded-xl text-sm font-black flex items-center justify-center border transition cursor-pointer ${
+              cell.open
+                ? cell.mine
+                  ? 'bg-rose-100 border-rose-300'
+                  : 'bg-white border-cupid-blush text-cupid-dark'
+                : 'bg-gradient-to-b from-cupid-wine to-cupid-burgundy text-cupid-cream border-cupid-dark/30'
+            }`;
+
+            if (cell.open) {
+              btn.textContent = cell.mine ? '💣' : cell.adj > 0 ? String(cell.adj) : '💖';
+            } else {
+              btn.textContent = cell.flag ? '🚩' : '🎁';
+            }
+
+            btn.addEventListener('click', () => {
+              if (gameOver || cell.open) return;
+              if (flagMode) {
+                cell.flag = !cell.flag;
+                render();
+                return;
+              }
+              if (cell.flag) return;
+
+              if (cell.mine) {
+                cell.open = true;
+                gameOver = true;
+                cells.flat().forEach((x) => {
+                  if (x.mine) x.open = true;
+                });
+                msgEl.textContent = 'Бум! Попалась бомбочка 💣 Попробуй ещё раз!';
+                restartBtn.classList.remove('hidden');
+                render();
+                return;
+              }
+
+              floodOpen(r, c);
+              if (checkWin()) {
+                gameOver = true;
+                const wonStars = awardGameCurrency(day.id, 35, DAILY_GAME_CAP);
+                msgEl.textContent = wonStars > 0
+                  ? `Победа! Склад разминирован! +${wonStars} ✨`
+                  : 'Победа! Склад разминирован! 🎉';
+                restartBtn.classList.remove('hidden');
+              }
+              render();
+            });
+
+            gridEl.appendChild(btn);
+          }
+        }
+        capEl.textContent = `${state.dailyEarnedByGame[day.id] || 0}/${DAILY_GAME_CAP} ✨`;
+      }
+
+      modeBtn.addEventListener('click', () => {
+        flagMode = !flagMode;
+        modeBtn.textContent = flagMode ? '🚩 Режим: Флажок' : '🔍 Режим: Открыть';
+      });
+
+      restartBtn.addEventListener('click', () => {
+        setup();
+        modeBtn.textContent = '🔍 Режим: Открыть';
+        msgEl.textContent = 'Открой все безопасные ячейки, избегая 6 бомбочек 💣';
+        restartBtn.classList.add('hidden');
+        render();
+      });
+
+      render();
+    }
+
+    // ==================== 5. ИГРА ДНЯ 4: БАШНЯ ПОДАРКОВ (CANVAS ARCADE) ====================
+    function renderStackChallenge(container, day) {
+      container.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-extrabold mb-2 px-1">
+          <span>Этажей: <strong id="stackFloors">0</strong></span>
+          <span class="text-cupid-burgundy">Лимит: <strong id="stackCap">${state.dailyEarnedByGame[day.id] || 0}/${DAILY_GAME_CAP} ✨</strong></span>
+        </div>
+        <div class="w-full h-56 rounded-2xl overflow-hidden border border-cupid-blush bg-cupid-blushSoft relative">
+          <canvas id="stackCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <div id="stackMsg" class="text-center text-xs font-bold text-cupid-burgundy mt-2 min-h-[18px]">
+          Нажимай кнопку ниже, чтобы поставить подарок ровно на башню!
+        </div>
+        <button id="stackDropBtn" type="button" class="btn-primary w-full mt-2 py-3 rounded-2xl text-sm font-extrabold cursor-pointer">
+          📦 Поставить подарок
+        </button>
+      `;
+
+      const canvas = container.querySelector('#stackCanvas');
+      const ctx = canvas.getContext('2d');
+      const floorsEl = container.querySelector('#stackFloors');
+      const capEl = container.querySelector('#stackCap');
+      const msgEl = container.querySelector('#stackMsg');
+      const dropBtn = container.querySelector('#stackDropBtn');
+
+      let W = 340;
+      let H = 224;
+      const BLOCK_H = 22;
+      let stack = [];
+      let current = null;
+      let running = true;
+      let rafId = null;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        W = Math.max(260, Math.floor(rect.width));
+        H = Math.max(180, Math.floor(rect.height));
+        canvas.width = W;
+        canvas.height = H;
+      }
+
+      function initGame() {
+        resize();
+        const baseW = Math.round(W * 0.44);
+        stack = [{ x: Math.round((W - baseW) / 2), w: baseW, color: '#721833' }];
+        spawnNext();
+        running = true;
+        dropBtn.textContent = '📦 Поставить подарок';
+        msgEl.textContent = 'Поставь коробку как можно точнее!';
+        floorsEl.textContent = '0';
+      }
+
+      function spawnNext() {
+        const top = stack[stack.length - 1];
+        const speed = Math.min(260, 125 + stack.length * 10);
+        current = {
+          x: 0,
+          w: top.w,
+          dir: 1,
+          speed,
+          color: stack.length % 2 === 0 ? '#982447' : '#D95A7D',
+        };
+      }
+
+      function placeBlock() {
+        if (!running) {
+          initGame();
+          return;
+        }
+        const top = stack[stack.length - 1];
+        const left = Math.max(top.x, current.x);
+        const right = Math.min(top.x + top.w, current.x + current.w);
+        const overlap = right - left;
+
+        if (overlap <= 4) {
+          running = false;
+          msgEl.textContent = `Башня упала на ${stack.length - 1} этаже! Нажми, чтобы начать заново`;
+          dropBtn.textContent = '🔄 Начать заново';
+          return;
+        }
+
+        const isPerfect = Math.abs(current.x - top.x) <= 6;
+        const finalX = isPerfect ? top.x : left;
+        const finalW = isPerfect ? Math.min(Math.round(W * 0.5), top.w + 4) : overlap;
+
+        stack.push({ x: finalX, w: finalW, color: current.color });
+        const floors = stack.length - 1;
+        floorsEl.textContent = String(floors);
+
+        const reward = isPerfect ? 6 : 3;
+        const actual = awardGameCurrency(day.id, reward, DAILY_GAME_CAP);
+        capEl.textContent = `${state.dailyEarnedByGame[day.id] || 0}/${DAILY_GAME_CAP} ✨`;
+        msgEl.textContent = isPerfect
+          ? `Идеально! ✨ ${actual > 0 ? `+${actual} ✨` : ''}`
+          : `Отлично! Этаж ${floors} ${actual > 0 ? `(+${actual} ✨)` : ''}`;
+
+        spawnNext();
+      }
+
+      let lastTs = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        ctx.clearRect(0, 0, W, H);
+        const visibleOffset = Math.max(0, (stack.length + 2) * BLOCK_H - H + 16);
+
+        stack.forEach((b, idx) => {
+          const y = H - (idx + 1) * BLOCK_H + visibleOffset;
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.roundRect(b.x, y, b.w, BLOCK_H - 2, 6);
+          ctx.fill();
+        });
+
+        if (running && current) {
+          current.x += current.dir * current.speed * dt;
+          if (current.x <= 0) {
+            current.x = 0;
+            current.dir = 1;
+          } else if (current.x + current.w >= W) {
+            current.x = W - current.w;
+            current.dir = -1;
+          }
+
+          const y = H - (stack.length + 1) * BLOCK_H + visibleOffset;
+          ctx.fillStyle = '#CF8C25';
+          ctx.beginPath();
+          ctx.roundRect(current.x, y, current.w, BLOCK_H - 2, 6);
+          ctx.fill();
+        }
+
+        rafId = requestAnimationFrame(tick);
+      }
+
+      dropBtn.addEventListener('click', placeBlock);
+      canvas.addEventListener('click', placeBlock);
+
+      initGame();
+      rafId = requestAnimationFrame(tick);
+      state.activeCleanup = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
+
+    // ==================== ВИТРИНА ПОДАРКОВ И СПИСОК ЖЕЛАНИЙ ====================
+    function renderShop() {
+      const grid = document.getElementById('shopGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      GIFT_CATALOG.forEach((gift) => {
+        const isClaimed = state.claimedGifts.includes(gift.id);
+        const canAfford = state.points >= gift.cost;
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-cupid-blush rounded-3xl p-4 shadow-sm';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-cupid-blushSoft border border-cupid-blush flex items-center justify-center text-2xl shrink-0">
+                ${gift.emoji}
+              </div>
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-cupid-blushSoft text-[10px] font-extrabold text-cupid-burgundy mb-1">
+                  ${gift.tag}
+                </span>
+                <h3 class="text-base font-black text-cupid-dark leading-tight">${gift.name}</h3>
+                <p class="text-xs text-cupid-burgundy/80 mt-0.5 leading-relaxed">${gift.desc}</p>
+              </div>
+            </div>
+            <div class="px-2.5 py-1 rounded-xl bg-cupid-goldLight border border-cupid-gold/60 text-xs font-black text-cupid-dark shrink-0">
+              ${gift.cost} ✨
+            </div>
+          </div>
+          <div class="mt-3">
+            <button
+              type="button"
+              ${isClaimed || !canAfford ? 'disabled' : ''}
+              class="${
+                isClaimed
+                  ? 'w-full py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold'
+                  : canAfford
+                  ? 'btn-primary w-full py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer'
+                  : 'w-full py-2.5 rounded-2xl bg-slate-100 text-slate-400 text-xs font-extrabold cursor-not-allowed'
+              }"
+            >
+              ${
+                isClaimed
+                  ? '✅ Уже в твоём списке'
+                  : canAfford
+                  ? `Забрать подарок за ${gift.cost} ✨`
+                  : `Не хватает ${gift.cost - state.points} ✨`
+              }
+            </button>
+          </div>
+        `;
+
+        const btn = card.querySelector('button');
+        if (btn && !isClaimed && canAfford) {
+          btn.addEventListener('click', () => {
+            state.points -= gift.cost;
+            state.claimedGifts.push(gift.id);
+            saveState();
+            updateHeaderUI();
+            renderShop();
+
+            document.getElementById('giftModalEmoji').textContent = gift.emoji;
+            document.getElementById('giftModalTitle').textContent = `${gift.name} — твой!`;
+            document.getElementById('giftModalDesc').textContent =
+              'Подарок добавлен во вкладку «Открытые». Не забудь отправить свой выбор Купидону!';
+            document.getElementById('giftModal').classList.remove('hidden');
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function renderBag() {
+      const list = document.getElementById('claimedList');
+      if (!list) return;
+      list.innerHTML = '';
+
+      if (state.claimedGifts.length === 0) {
+        list.innerHTML = `
+          <div class="p-4 rounded-2xl bg-cupid-blushSoft/60 border border-cupid-blush text-center text-xs font-bold text-cupid-burgundy/80">
+            Пока здесь пусто. Копи звёздочки ✨ и выбирай подарки во вкладке «🎁 Подарки»!
+          </div>
+        `;
+        return;
+      }
+
+      state.claimedGifts.forEach((giftId) => {
+        const gift = GIFT_CATALOG.find((g) => g.id === giftId);
+        if (!gift) return;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-3 rounded-2xl bg-cupid-blushSoft/70 border border-cupid-blush';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">${gift.emoji}</span>
+            <div>
+              <div class="text-xs font-black text-cupid-dark">${gift.name}</div>
+              <div class="text-[11px] font-bold text-cupid-burgundy/75">${gift.tag}</div>
+            </div>
+          </div>
+          <span class="text-xs font-extrabold text-emerald-700">Выбрано ✅</span>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('demoUnlockBtn').addEventListener('click', () => {
+        state.unlockedDay = 4;
+        saveState();
+        updateHeaderUI();
+        renderDays();
+      });
+
+      document.getElementById('closeChallengeBtn').addEventListener('click', closeChallengeModal);
+      document.getElementById('closeGiftModalBtn').addEventListener('click', () => {
+        document.getElementById('giftModal').classList.add('hidden');
+      });
+
+      document.getElementById('sendAllToBotBtn').addEventListener('click', () => {
+        const banner = document.getElementById('botConfirmBanner');
+        const names = state.claimedGifts
+          .map((id) => GIFT_CATALOG.find((g) => g.id === id)?.name)
+          .filter(Boolean);
+
+        const payload = JSON.stringify({
+          quest: 'cupid_advent_quest',
+          pointsRemaining: state.points,
+          selectedGifts: names,
+        });
+
+        try {
+          if (tg && typeof tg.sendData === 'function') {
+            tg.sendData(payload);
+          }
+        } catch (e) {}
+
+        banner.classList.remove('hidden');
+        banner.innerHTML =
+          names.length > 0
+            ? `💌 Выбор отправлен Купидону: <strong>${names.join(', ')}</strong>!`
+            : '💌 Сначала выбери хотя бы один подарок на витрине ✨';
+      });
+    }
+
+    window.addEventListener('load', () => {
+      updateHeaderUI();
+      renderDays();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
